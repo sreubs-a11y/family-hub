@@ -175,6 +175,7 @@ textarea{resize:vertical;min-height:72px;line-height:1.4}
 .toggle.defer{flex-direction:column;align-items:stretch;gap:8px}.defer .segsm{display:flex;background:var(--surface);border:1px solid var(--line)}.defer .segsm button{flex:1;white-space:nowrap;padding:8px 6px;color:var(--accent)}
 .btn.danger{background:#C62828;color:#fff;border-color:#C62828}
 button.divrow.donehead{display:block;width:100%;text-align:left;border-left:0;border-right:0;border-bottom:0;cursor:pointer}
+.field .nodate{font-size:12px;margin-top:6px;padding:2px 0}
 .evnotes{display:flex;flex-direction:column;gap:8px}.evnotes .link{align-self:flex-start}
 /* mail and weather */
 :root{--mail:#8A5A2B;--mail-soft:#F6EBDD}
@@ -1434,7 +1435,7 @@ function sheetEditTodo(t){
   ${t.rep&&t.date&&!t.done?`<div class="toggle defer"><span><div style="font-weight:600">Push this one back</div><div class="hint" style="font-size:12px">${t.base?`Moved from ${dd(t.base)}. `:''}Later repeats stay on their usual days</div></span><span class="segsm">${[1,2,3].map(k=>`<button data-act="todoDefer" data-id="${t.id}" data-n="${k}" aria-label="Push back ${k} day${k>1?'s':''}">+${k} day${k>1?'s':''}</button>`).join('')}</span></div>`:''}
   <div class="field"><label for="etTitle">Task</label><input type="text" id="etTitle" value="${esc(t.title)}"></div>
   <div class="two"><div class="field"><label for="etWho">For</label><select id="etWho" ${t.priv?'disabled':''}>${['B','R','T'].map(w=>`<option value="${w}" ${t.who===w?'selected':''}>${w==='B'?'Both of us':PEOPLE[w]}</option>`).join('')}</select></div>
-  <div class="field"><label for="etDue">Date</label><input type="date" id="etDue" value="${isoOf(t.date)}"></div></div>
+  <div class="field"><label for="etDue">Date</label><input type="date" id="etDue" value="${isoOf(t.date)}"><button type="button" class="link nodate" data-act="etNoDate">No date</button></div></div>
   <div class="two"><div class="field"><label for="etTime">Time (optional)</label><input type="time" id="etTime" value="${t.time||''}"></div><span></span></div>
   <div class="two"><div class="field"><label for="etDT">Date means</label><select id="etDT"><option value="by" ${t.dt!=='on'?'selected':''}>Do by (deadline)</option><option value="on" ${t.dt==='on'?'selected':''}>Do on (that day)</option></select></div>
   <div class="field"><label for="etRep">Repeats</label><select id="etRep">${repOptions(t.rep&&t.rep.f)}</select></div></div>
@@ -1757,6 +1758,7 @@ document.addEventListener('click',e=>{
    case'promptIng':S.ingSel.on[n('i')]=!S.ingSel.on[n('i')];sheetShopPrompt(recipeById(n('r')),el.dataset.d===''?null:n('d'));break;
    case'promptShop':{const r=recipeById(n('r'));let c=0;r.ing.forEach((g,i)=>{if(S.ingSel.on[i]){addGro(g[1],scaleQty(g[0],scaleOf(r)),r.id,S.me,false,S.promptPid);c++}});closeSheet();render();toast(`Added ${c} items to groceries`);break}
    case'closeSheetBtn':closeSheet();break;
+   case'etNoDate':{$('#etDue').value='';$('#etTime').value='';break}   // phone date pickers can't be emptied, so this clears it
    case'editTodo':sheetEditTodo(todos.find(x=>x.id===n('id')));break;
    case'todoDTc':{const f=TF();f.dt=f.dt==='on'?'by':'on';$('#todoDT').value=f.dt;el.textContent=f.dt==='on'?'Do on':'Due by';el.setAttribute('aria-label',`Date means: ${f.dt==='on'?'do on':'due by'}. Tap to change`);break}
    case'todoWhoC':{const f=TF(),order=['B','R','T'];f.who=order[(order.indexOf(f.who)+1)%3];$('#todoWho').value=f.who;el.textContent=f.who==='B'?'R+T':f.who;el.className=`mini chip cyc who-${f.who}`;el.setAttribute('aria-label',`For ${f.who==='B'?'both':PEOPLE[f.who]}. Tap to change`);break}
