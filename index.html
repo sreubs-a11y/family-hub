@@ -677,7 +677,7 @@ function fromTabs(t){
   incoming=(t.Incoming||[]).filter(x=>x.title).map(x=>({id:N_(x.id),cal:x.calendar_id,title:x.title,d:offOf(x.start_date)??0,endD:offOf(x.end_date),time:x.start_time||'',status:x.status||'pending',dupTitle:x.duplicate_title||''}));
   groceries=(t.Groceries||[]).filter(g=>g.item).map(g=>({id:N_(g.id),name:g.item,qty:g.note||'',need:g.recipe_qty||'',cat:g.category||catFor(g.item),rid:N_(g.recipe_id),rname:g.recipe_name||'',pid:N_(g.plan_id),by:g.created_by||'R',done:B_(g.done),doneAt:g.done_at||''}));
   shopping=(t.Shopping||[]).filter(x=>x.item).map(x=>({id:N_(x.id),name:x.item,qty:x.qty||'',cat:x.category||'Other',store:x.store||'',priv:B_(x.private),by:x.created_by||'R',done:B_(x.done),doneAt:x.done_at||''}));
-  todos=(t.Todos||[]).filter(x=>x.title).map(x=>({id:N_(x.id),title:x.title,who:x.who||'B',by:x.created_by||'R',priv:B_(x.private),date:parseYmd(x.date),time:x.time||'',dt:x.date_type==='on'?'on':'by',skip:B_(x.skip_holidays),skipS:x.skip_school===''||x.skip_school==null?B_(x.skip_holidays):B_(x.skip_school),rep:x.repeat?{f:x.repeat}:null,base:parseYmd(x.repeat_base),done:B_(x.done),doneAt:x.done_at||'',notes:x.notes||'',sort:x.sort===''||x.sort==null?null:+x.sort}));
+  todos=(t.Todos||[]).filter(x=>x.title).map(x=>({id:N_(x.id),title:x.title,who:x.who||'B',by:x.created_by||'R',priv:B_(x.private),date:parseYmd(x.date),time:x.time||'',slot:x.sched_slot||'',dt:x.date_type==='on'?'on':'by',skip:B_(x.skip_holidays),skipS:x.skip_school===''||x.skip_school==null?B_(x.skip_holidays):B_(x.skip_school),rep:x.repeat?{f:x.repeat}:null,base:parseYmd(x.repeat_base),done:B_(x.done),doneAt:x.done_at||'',notes:x.notes||'',sort:x.sort===''||x.sort==null?null:+x.sort}));
   mail=(t.Mail||[]).filter(x=>x.item).map(x=>({id:N_(x.id),item:x.item,sender:x.sender||'',carrier:x.carrier||'',tracking:x.tracking||'',exp:offOf(x.expected_date),status:x.status==='arrived'||x.status==='ready'?x.status:'coming',place:x.pickup_place||'',arrived:offOf(x.arrived_date),notes:x.notes||'',by:x.created_by||'R',src:x.source||'manual',emailId:x.email_id||''}));
   birthdays=(t.Birthdays||[]).filter(b=>b.name).map(b=>({id:N_(b.id),name:b.name,rel:b.relation||'',day:+b.day,month:(+b.month||1)-1,year:+b.birth_year,known:B_(b.year_known),how:b.how_added||'',show:b.show_on_calendar===''||b.show_on_calendar==null?true:B_(b.show_on_calendar),cal:b.calendar_id||'',kind:b.kind==='anniversary'?'anniversary':'birthday'}));
   notes=(t.Notifications||[]).map(x=>({id:N_(x.id),to:x.to,from:x.created_by,kind:x.item_type,type:x.type||'assigned',ref:N_(x.item_id),msg:x.message,read:!!x.read_at,readAt:x.read_at||'',pushedAt:x.pushed_at||''}));
@@ -700,7 +700,7 @@ function toTabs(){
   cookedRows.forEach(c=>T.MealPlan.push({id:c.id,recipe_id:c.rid??'',recipe_name:c.name,date:ymdOff(c.d),status:'cooked'}));
   T.Groceries=groceries.map(g=>({id:g.id,item:g.name,note:g.rid?'':(g.qty||''),recipe_qty:g.need||'',category:g.cat,recipe_id:g.rid??'',recipe_name:g.rid?((recipeById(g.rid)||{}).name||g.rname||''):'',plan_id:g.pid??'',done:!!g.done,done_at:stampDone(g),created_by:g.by}));
   T.Shopping=shopping.map(x=>({id:x.id,item:x.name,qty:x.qty||'',category:x.cat,store:x.store||'',private:!!x.priv,done:!!x.done,done_at:stampDone(x),created_by:x.by}));
-  T.Todos=todos.map(x=>({id:x.id,title:x.title,who:x.who,private:!!x.priv,date:x.date?isoOf(x.date):'',time:x.time||'',date_type:x.dt||'by',repeat:x.rep?x.rep.f:'',repeat_base:x.rep&&x.base?isoOf(x.base):'',skip_holidays:!!x.skip,skip_school:!!x.skipS,done:!!x.done,done_at:stampDone(x),notes:x.notes||'',sort:x.sort??'',created_by:x.by}));
+  T.Todos=todos.map(x=>({id:x.id,title:x.title,who:x.who,private:!!x.priv,date:x.date?isoOf(x.date):'',time:x.time||'',sched_slot:x.slot||'',date_type:x.dt||'by',repeat:x.rep?x.rep.f:'',repeat_base:x.rep&&x.base?isoOf(x.base):'',skip_holidays:!!x.skip,skip_school:!!x.skipS,done:!!x.done,done_at:stampDone(x),notes:x.notes||'',sort:x.sort??'',created_by:x.by}));
   // parcels are always private to whoever added them
   T.Mail=mail.filter(x=>x.by===S.me).map(x=>({id:x.id,item:x.item,sender:x.sender||'',carrier:x.carrier||'',tracking:x.tracking||'',expected_date:x.exp!=null?ymdOff(x.exp):'',status:x.status||'coming',arrived_date:x.arrived!=null?ymdOff(x.arrived):'',pickup_place:x.place||'',notes:x.notes||'',source:x.src||'manual',email_id:x.emailId||'',private:true,created_by:x.by}));
   T.Birthdays=birthdays.map(b=>({id:b.id,name:b.name,relation:b.rel||'',day:b.day,month:b.month+1,birth_year:b.year,year_known:!!b.known,how_added:b.how||'',show_on_calendar:b.show!==false,calendar_id:b.cal||'',kind:b.kind||'birthday'}));
@@ -905,15 +905,14 @@ function schedTodoRow(t){
   <button class="check ${t.done?'on':''}" data-act="todoToggle" data-id="${t.id}" aria-label="Complete ${esc(t.title)}">${t.done?ICON.tick:''}</button></div>`;
 }
 const timedTodos=X=>todos.filter(t=>visible(t)&&t.date&&t.time&&diff(t.date)===X);
-// Today's schedule: events, then the day's open tasks. A task with a time sits at its time; tasks with no time
-// (and, on today, anything overdue) sit at the bottom. Drag a task by its dots to put it somewhere else in the day:
-// dropping it among the timed items gives it a time there, dropping it at the bottom takes the time off.
-// Ticked tasks leave the schedule and show in the Tasks section underneath.
+// Today's schedule: events, then the day's open tasks. A task with a time sits at its time; other tasks sit at the
+// bottom until you drag them by their dots into the day. Dragging only sets the order (t.slot, a hidden sort key next
+// to the times around it), never a time. Ticked tasks leave the schedule and show in the Tasks section underneath.
 const hm2m=h=>{const p=String(h||'').split(':');return (+p[0]||0)*60+(+p[1]||0)},m2hm=m=>{m=Math.max(0,Math.min(1439,m));return String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0')};
 function todaySchedItems(X){
   const ev=dayEvents(X).filter(e=>!e.bins&&!e.mail).map(e=>({k:e.time||'',ev:e}));
-  const open=todos.filter(t=>visible(t)&&t.date&&!t.done),tail=t=>!t.time||diff(t.date)<0;
-  const timed=open.filter(t=>diff(t.date)===X&&t.time&&!tail(t)).map(t=>({k:t.time,t}));
+  const open=todos.filter(t=>visible(t)&&t.date&&!t.done),key=t=>t.time&&diff(t.date)>=0?t.time:t.slot||'',tail=t=>!key(t);
+  const timed=open.filter(t=>!tail(t)&&(diff(t.date)===X||(X===0&&diff(t.date)<0))).map(t=>({k:key(t),t}));
   const rest=open.filter(t=>tail(t)&&(diff(t.date)===X||(X===0&&diff(t.date)<0))).sort(todoCmp).map(t=>({k:'~',t,tail:true}));
   // events with no time first, then by time; at the same time, events before tasks, tasks in their saved order
   const head=ev.concat(timed).sort((a,b)=>(a.k?1:0)-(b.k?1:0)||a.k.localeCompare(b.k)||(!!a.t-!!b.t)||(a.t&&b.t?todoCmp(a.t,b.t):0));
@@ -922,7 +921,7 @@ function todaySchedItems(X){
 function schedTaskRow(t,i){
   const late=diff(t.date)<0;
   return `<div class="row" data-drop="sched" data-i="${i}"><span class="grip tgrip" data-drag="sched" data-id="${t.id}" aria-label="Drag ${esc(t.title)} to another place in the day"><svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><circle cx="9" cy="6" r="1.7"/><circle cx="15" cy="6" r="1.7"/><circle cx="9" cy="12" r="1.7"/><circle cx="15" cy="12" r="1.7"/><circle cx="9" cy="18" r="1.7"/><circle cx="15" cy="18" r="1.7"/></svg></span>
-  <span class="time num">${t.time&&!late?fmtTime(t.time):'<small>Any time</small>'}</span>
+  <span class="time num">${t.time&&!late?fmtTime(t.time):''}</span>
   <button class="main" data-act="editTodo" data-id="${t.id}" aria-label="Edit ${esc(t.title)}"><div class="t">${esc(t.title)} ${isNew('todo',t)?NEWPILL:''}</div><div class="s"><span class="tag todo">Task</span>${late?` <span class="late">${todoDateText0(t)}</span> ·`:''}${t.rep?' ↻ '+REP[t.rep.f]+' ·':''}${t.notes&&noteSummary(t.notes)?' '+esc(noteSummary(t.notes))+' ·':''} ${byLine(t)}</div></button>
   <button class="check" data-act="todoToggle" data-id="${t.id}" aria-label="Complete ${esc(t.title)}"></button></div>`}
 function todaySchedHTML(X){const items=todaySchedItems(X);S.schedItems={X,items};
@@ -933,16 +932,14 @@ function dropSched(tid,overI,before){
   const list=st.items.filter(x=>!(x.t&&x.t.id===tid)),over=st.items[overI];if(!over||(over.t&&over.t.id===tid))return;
   let at=list.indexOf(over);if(!before)at++;
   const prev=list[at-1],next=list[at],timeOf=x=>x&&!x.tail&&x.k?x.k:'';
-  if(!next||next.tail){t.time=''}                                  // the bottom: no time
-  else{const tn=timeOf(next),tp=timeOf(prev);let tm;
-    if(!tn)tm=tp||'';                                                // only untimed events below: keep it after the one above
-    else if(tp){const pe=prev.ev&&prev.ev.end&&!prev.ev.mday&&prev.ev.end<=tn?prev.ev.end:tp;tm=pe}
-    else{const m=hm2m(tn);tm=m2hm(m%30?m-m%30:m-30)}                  // above the first timed item: the half hour before
-    t.time=tm;if(diff(t.date)<0)t.date=addDays(TODAY,st.X)}           // an overdue task given a time today is for today
+  // where it sits: level with the item above it (it sorts just after), or just before the item below; the bottom is no place
+  const had=!!t.time;t.time='';
+  if(!next||next.tail)t.slot='';
+  else{const tn=timeOf(next),tp=timeOf(prev);t.slot=tp||(tn?m2hm(hm2m(tn)-1):'')}
   // keep the order you see: number the day's open tasks in their new order
   list.splice(at,0,{t});const base=Math.min(0,...todos.filter(x=>x.sort!=null).map(x=>x.sort));let k=0;
   list.forEach(x=>{if(x.t&&!x.t.done)x.t.sort=base-1000+(k++)*10});
-  render();toast(t.time?`${t.title} moved to ${fmtTime(t.time)}`:`${t.title} moved to the bottom (no set time)`)}
+  render();if(had)toast(`${t.title} moved. It no longer has a set time.`)}
 function scheduleHTML(X,filtered,noBins){
   const items=dayEvents(X,filtered).filter(e=>!(noBins&&(e.bins||e.mail))).map(e=>({k:e.time||'',h:eventRow(e,X)})).concat(timedTodos(X).filter(t=>!filtered||passFilter(t)).map(t=>({k:t.time,h:schedTodoRow(t)})));
   return items.sort((a,b)=>a.k.localeCompare(b.k)).map(x=>x.h).join('');
@@ -966,7 +963,7 @@ function V_today(){
   ${binsOn(X+1).length?`<button class="binbar" data-act="go" data-v="bins"><span class="bdots">${binDots(binsOn(X+1))}</span><span><b>${X===0?'Bins out tonight':'Bins out the night before'}</b><span class="hint"> · ${esc(binNames(binsOn(X+1)))} collected ${X===0?'tomorrow':dayLabel(X+1).toLowerCase()}</span></span></button>`:''}
   <section><div class="sec-head"><h2>Schedule</h2><button class="link" data-act="addEventOn" data-o="${X}">+ Add</button></div>
     <div class="card rows sched">${todaySchedHTML(X)||'<div class="empty">Nothing on</div>'}</div>
-    ${todaySchedItems(X).some(x=>x.t)?'<div class="hint" style="font-size:12px">Drag a task by its dots to fit it into the day. Ticked tasks move down to Tasks.</div>':''}</section>
+    ${todaySchedItems(X).some(x=>x.t)?'<div class="hint" style="font-size:12px">Drag a task by its dots to put it in order with the day. Ticked tasks move down to Tasks.</div>':''}</section>
   <section><div class="sec-head"><h2>Tasks</h2><span style="display:flex;gap:14px"><button class="link" data-act="addTaskOn" data-o="${X}">+ Add</button><button class="link" data-act="go" data-v="todos">All</button></span></div>
     <div class="card rows">${doneT.map(todoRow).join('')||`<div class="empty">Nothing ticked off yet</div>`}${later.length?`<div class="divrow">No date or due later</div>${later.map(todoRow).join('')}`:''}</div></section>
   ${dlv.length?`<section><div class="sec-head"><h2>Deliveries</h2><button class="link" data-act="go" data-v="mail">All</button></div>
@@ -1814,7 +1811,7 @@ document.addEventListener('click',e=>{
    case'privToggle':{const f=TF(),on=el.classList.toggle('on');f.priv=on;el.setAttribute('aria-pressed',on);const w=$('#todoWho'),b=$('#todoWhoB');w.value=on?S.me:f.who;b.disabled=on;b.textContent=on?S.me:f.who==='B'?'R+T':f.who;b.className=`mini chip cyc who-${on?S.me:f.who}`;break}
    case'etPrivToggle':{const on=el.classList.toggle('on');const w=$('#etWho');if(on)w.value=S.me;w.disabled=on;break}
    case'saveTodo':{const t=todos.find(x=>x.id===n('id'));const v=$('#etTitle').value.trim();if(!v){$('#etTitle').focus();return}
-     const was=t.who;t.title=v;t.priv=$('#etPriv').classList.contains('on');t.who=t.priv?S.me:$('#etWho').value;const nod=$('#etDT').value==='none',dv=nod?'':$('#etDue').value,nd=dv?new Date(dv+'T00:00'):null;if(isoOf(nd)!==isoOf(t.date))t.base=null;t.date=nd;t.dt=nod?'by':$('#etDT').value;t.time=nod?'':$('#etTime').value||'';const rp=$('#etRep').value;t.rep=rp?{f:rp}:null;if(!t.rep)t.base=null;const nt=readNotes('et');if(nt!=null)t.notes=nt;closeSheet();render();
+     const was=t.who;t.title=v;t.priv=$('#etPriv').classList.contains('on');t.who=t.priv?S.me:$('#etWho').value;const nod=$('#etDT').value==='none',dv=nod?'':$('#etDue').value,nd=dv?new Date(dv+'T00:00'):null;if(isoOf(nd)!==isoOf(t.date)){t.base=null;t.slot=''}t.date=nd;t.dt=nod?'by':$('#etDT').value;t.time=nod?'':$('#etTime').value||'';const rp=$('#etRep').value;t.rep=rp?{f:rp}:null;if(!t.rep)t.base=null;const nt=readNotes('et');if(nt!=null)t.notes=nt;closeSheet();render();
      if(!t.priv&&t.who!==was&&t.who!==S.me){notify(t.who,'todo',t.id,`${PEOPLE[S.me]} assigned you a task`);toast(`Updated. ${t.who==='B'?PEOPLE[OTHER()]:PEOPLE[t.who]} will get a notification.`)}else toast('Task updated');break}
    case'doneOpen':S.showDone=!S.showDone;render();break;
    case'oldDone':S.showOldDone=!S.showOldDone;render();break;
