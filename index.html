@@ -1091,6 +1091,7 @@ function V_plan(){
   return `
   <section><div class="sec-head"><h2>To allocate</h2><span class="hint">${holding.length} waiting</span></div>
     <div class="card rows holding" data-drop="hold">${hold||'<div class="empty">Nothing waiting. Drag a dinner here to unplan it, or add meals from Recipes.</div>'}</div>
+    <form class="addbar" data-form="customHold"><input type="text" id="customHold" placeholder="Something not in Recipes, e.g. Tacos" autocomplete="off" aria-label="Add a meal that's not in Recipes"><button class="btn">Add</button></form>
     <button class="link" style="align-self:flex-start" data-act="go" data-v="recipes">+ Add from recipes</button></section>
   <section><div class="sec-head"><h2>Next 7 days</h2><span class="hint">Rolls forward daily</span></div>
     <div class="hint" style="margin-top:-4px">Drag the dots to plan a night. Drag one night onto another to swap, or back up to unplan. ✕ removes the dinner and the groceries it added.</div>
@@ -1830,6 +1831,7 @@ document.addEventListener('click',e=>{
 });
 document.addEventListener('submit',e=>{
   const f=e.target.dataset.form;if(!f)return;e.preventDefault();
+  if(f==='customHold'){const v=$('#customHold').value.trim();if(!v){$('#customHold').focus();return}holding.push({hid:id(),rid:v});render();toast(`${v} added to "To allocate"`);return}
   if(f==='custom'){const v=$('#customMeal').value.trim();if(!v){$('#customMeal').focus();return}const d=+e.target.dataset.d;placeOnDay(v,d,id());closeSheet();render();toast(`${v} planned for ${dayName(d)}`);return}
   if(f==='shop'){const v=$('#shopInput').value.trim();if(!v)return;const st=sameShop($('#shopStore').value);S.lastShop=st;shopping.unshift({id:id(),name:cap(v),qty:'',cat:'Other',store:st,priv:!!S.shopPriv,by:S.me,done:false})}
   if(f==='gro'){const v=$('#groInput').value.trim();if(!v)return;addGro(v,'',null,S.me);toast(`${cap(v)} added to ${catFor(v)}`)}
@@ -1989,12 +1991,12 @@ if(pushSupported()&&pushState())navigator.serviceWorker.ready.then(r=>r.pushMana
 // home-screen shortcuts (long-press the icon) open straight to a screen
 let SKIP_HASH=false;
 window.addEventListener('hashchange',()=>{if(SKIP_HASH)return;const v=location.hash.slice(1);if(VIEWS.some(x=>x[0]===v)&&v!==S.view)go(v)});
-// ---------- phone Back button: closes a pop-up, then returns to Today; on Today (nothing open) it leaves the app
+// ---------- phone Back button: closes a pop-up, then an open recipe goes back to where you opened it from, then returns to Today; on Today (nothing open) it leaves the app
 // History steps above the app's own: one while on a screen other than Today, one more while a pop-up is open.
 // Steps are only ever added right after a tap (Chrome skips steps added without one), and Back just uses them up.
 let BACK_D=0,BACK_IGNORE=0,backT=0;
 const sheetOpen=()=>!!document.querySelector('#overlay .sheet');
-const backWant=()=>(S.view!=='today'?1:0)+(sheetOpen()?1:0);
+const backWant=()=>(S.view!=='today'?1:0)+(S.view==='recipes'&&S.recipe!=null?1:0)+(sheetOpen()?1:0);
 function backSync(){clearTimeout(backT);backT=setTimeout(()=>{if(BACK_IGNORE){backSync();return}   // a step back is still in progress: wait for it
   const w=backWant();
   if(w>BACK_D){for(;BACK_D<w;BACK_D++)history.pushState({fh:'back',d:BACK_D+1},'')}
@@ -2003,14 +2005,17 @@ const _goRaw=go,_closeRaw=closeSheet;
 {const _go=go,_sheet=sheet,_close=closeSheet;
  go=function(){const r=_go.apply(this,arguments);backSync();return r};
  sheet=function(){const r=_sheet.apply(this,arguments);backSync();return r};
- closeSheet=function(){const r=_close.apply(this,arguments);backSync();return r}}
+ closeSheet=function(){const r=_close.apply(this,arguments);backSync();return r}
+}
+document.addEventListener('click',()=>backSync());   // after any tap (e.g. opening a recipe is a render, not a go); runs after the app's own click handler
 window.addEventListener('popstate',e=>{
   if(!(e.state&&e.state.fh))return;          // not one of ours (e.g. a home-screen shortcut): the hash handler deals with it
   SKIP_HASH=true;setTimeout(()=>SKIP_HASH=false,80);   // stepping back must not reopen the screen named in the old address
   if(BACK_IGNORE){BACK_IGNORE--;return}
   BACK_D=Math.max(0,e.state&&e.state.fh==='back'?e.state.d:0);
   clearTimeout(backT);
-  if(sheetOpen())_closeRaw();else if(S.view!=='today')_goRaw('today');
+  if(sheetOpen())_closeRaw();else if(S.view==='recipes'&&S.recipe!=null){const f=S.from&&S.from!=='recipes'?S.from:'recipes';S.recipe=null;S.from=null;if(f==='recipes'){render();window.scrollTo(0,0)}else _goRaw(f)}
+  else if(S.view!=='today')_goRaw('today');
   if(backWant()<BACK_D)backSync()});   // only ever steps back further here, never adds
 try{if(!(history.state&&history.state.fh))history.replaceState({fh:'back',d:0},'');else BACK_D=history.state.d||0}catch(e){}   // after a reload, steps below this one are still ours
 
