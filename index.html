@@ -1156,12 +1156,38 @@ function V_recipes(){
   }
   return `${pick?`<div class="banner"><span class="main"><div style="font-weight:700">Choosing dinner for ${S.pickFor===0?'tonight':DN[pd.getDay()]+' '+pd.getDate()+' '+MN[pd.getMonth()]}</div><div class="hint">Tap a recipe to plan it</div></span><button class="btn ghost sm" data-act="cancelPick">Cancel</button></div>`:''}
   ${pick?'':`<button class="snap" data-act="snap"><span class="ico">${ICON.camera}</span><span><div style="font-weight:700">Snap a recipe</div><div class="hint">Take a photo and it becomes a recipe</div></span></button>
+  <button class="btn ghost block" style="margin-top:-10px" data-act="writeRecipe">Write a recipe</button>
 `}
   <section><div class="sec-head"><h2>Our recipes</h2><span class="hint">${recipes.length}</span></div>
     <input type="text" id="rSearch" placeholder="Search recipes" autocomplete="off" aria-label="Search recipes" value="${esc(S.rq||'')}">
     <div class="chips" role="group" aria-label="Sort recipes">${[['type','By type'],['most','Most cooked'],['recent','Recently cooked'],['az','A–Z']].map(([v,l])=>`<button class="chip ${sort===v?'on':''}" data-act="rSort" data-v="${v}">${l}</button>`).join('')}</div>
     ${body||'<div class="empty">No recipes match</div>'}</section>`;
 }
+// write a recipe by hand: one ingredient per line ("2 cups plain flour, sifted"), a line ending in ":" starts a section; one step per line
+const UNITS='g|kg|mg|ml|l|litres?|cups?|tbsp|tsp|tablespoons?|teaspoons?|pinch(?:es)?|handfuls?|cans?|tins?|packets?|packs?|bunch(?:es)?|cloves?|slices?|sprigs?|stalks?|sticks?|cm';
+const ING_RE=new RegExp('^((?:\\d+(?:[./]\\d+)?\\s*[½¼¾⅓⅔⅛]?|[½¼¾⅓⅔⅛])(?:\\s*[-–]\\s*\\d+(?:\\.\\d+)?)?(?:\\s*(?:'+UNITS+')\\b\\.?)?)\\s+(.*)$','i');
+function parseIngLines(txt){let sec='';const out=[];
+  String(txt||'').split('\n').map(l=>l.trim().replace(/^[-•*]\s*/,'')).filter(Boolean).forEach(l=>{
+    if(/:$/.test(l)){sec=l.slice(0,-1).trim();return}
+    let opt=false;l=l.replace(/\s*\(optional\)\s*$/i,()=>{opt=true;return''});
+    const m=l.match(ING_RE);let qty=m?m[1].trim():'',rest=(m?m[2]:l).replace(/^of\s+/i,'');
+    const c=rest.indexOf(','),item=(c>0?rest.slice(0,c):rest).trim(),note=c>0?rest.slice(c+1).trim():'';
+    if(item)out.push([qty,item,note,{g:sec,s:isStaple(item),o:opt}])});
+  return out}
+const parseStepLines=txt=>String(txt||'').split('\n').map(l=>l.trim().replace(/^(?:\d+[.)]|[-•*])\s*/,'')).filter(Boolean);
+function sheetWriteRecipe(){
+  sheet(`<h3>Write a recipe</h3>
+  <div class="field"><label for="wrName">Name</label><input type="text" id="wrName" placeholder="e.g. Nan's banana bread" autocomplete="off"></div>
+  <div class="two"><div class="field"><label for="wrType">Type</label><select id="wrType">${RTYPES.map(t=>`<option ${t==='Vegetarian'?'selected':''}>${t}</option>`).join('')}</select></div>
+  <div class="field"><label for="wrServes">Serves</label><input type="number" id="wrServes" value="4" min="1"></div></div>
+  <div class="two"><div class="field"><label for="wrPrep">Prep (min)</label><input type="number" id="wrPrep" min="0" placeholder="0"></div><div class="field"><label for="wrCook">Cook (min)</label><input type="number" id="wrCook" min="0" placeholder="0"></div></div>
+  <div class="field"><label for="wrIng">Ingredients</label><textarea id="wrIng" rows="6" placeholder="One per line, e.g.&#10;2 cups plain flour, sifted&#10;3 ripe bananas&#10;Topping:&#10;1 tbsp brown sugar (optional)"></textarea>
+    <div class="hint" style="font-size:12px">Put the amount first. Anything after a comma is a note. A line ending in : starts a section.</div></div>
+  <div class="field"><label for="wrSteps">Method</label><textarea id="wrSteps" rows="6" placeholder="One step per line"></textarea></div>
+  <div class="field"><label for="wrSource">Source (optional)</label><input type="text" id="wrSource" placeholder="e.g. Nan, or Cookbook p. 26"></div>
+  <div class="field"><label for="wrNotes">Notes (optional)</label><textarea id="wrNotes" rows="2" placeholder="One per line"></textarea></div>
+  <button class="btn block" data-act="saveWritten">Save to our recipes</button>`);
+  setTimeout(()=>{const n=$('#wrName');if(n)n.focus()},50)}
 const isStapleIng=g=>g[3]&&('s' in g[3])?!!g[3].s:isStaple(g[1]);
 const defaultOn=g=>!(isStapleIng(g)||(g[3]&&g[3].o));
 function ingGroups(r){const out=[];r.ing.forEach((g,i)=>{const k=(g[3]&&g[3].g)||'';let grp=out.find(x=>x.k===k);if(!grp)out.push(grp={k,items:[]});grp.items.push([g,i])});return out}
@@ -1861,6 +1887,12 @@ document.addEventListener('click',e=>{
      const rp=$('#evRep').value,un=$('#evUntil').value,en=$('#evEnd').value;const endD=en?diff(new Date(en+'T00:00')):null;const ne={id:id(),colour:S.newColour||'',group:$('#evGroup').value,skip:!!rp&&$('#evSkipT').classList.contains('on'),skipS:!!rp&&$('#evSkipS').classList.contains('on'),end:$('#evTime').value?$('#evEndT').value||'':'',d,endD:endD!=null&&endD>d?endD:null,time:$('#evTime').value||'',notes:readNotes('ev')||'',title:t,type:$('#evType').value,who:$('#evWho').value,by:S.me,priv,gcal:g,src:'app',rep:rp?{f:rp,until:un?diff(new Date(un+'T00:00')):null}:null};events.push(ne);if(!priv&&ne.who!==S.me)notify(ne.who,'event',ne.id,`${PEOPLE[S.me]} assigned you ${ne.type==='pickup'?'a pick-up':'an event'}`);
      S.sel=d;closeSheet();render();toast(priv?'Private event saved. Only you can see it.':g?'Saved and added to Google Calendar':'Saved in the app only');break}
    case'snap':$('#photo').value='';$('#photo').click();break;
+   case'writeRecipe':sheetWriteRecipe();break;
+   case'saveWritten':{const name=$('#wrName').value.trim();if(!name){toast('Give the recipe a name');$('#wrName').focus();break}
+     const prep=Math.max(0,+$('#wrPrep').value||0),cook=Math.max(0,+$('#wrCook').value||0);
+     const r={id:id(),name,type:$('#wrType').value,prep,cook,mins:prep+cook,serves:Math.max(1,+$('#wrServes').value||4),tags:[],source:$('#wrSource').value.trim(),photo:'',srcKind:'manual',
+       notes:$('#wrNotes').value.split('\n').map(x=>x.trim()).filter(Boolean),steps:parseStepLines($('#wrSteps').value),ing:parseIngLines($('#wrIng').value),cooked:[]};
+     recipes.unshift(r);closeSheet();S.from='recipes';S.recipe=r.id;render();toast('Recipe saved');break}
    case'saveSnap':{const d=S.snap.draft,prep=+$('#snPrep').value||0,cook=+$('#snCook').value||0;
      const r={id:id(),name:$('#snTitle').value.trim()||d.name,type:$('#snType').value,prep,cook,mins:prep+cook,serves:+$('#snServes').value||d.serves,tags:d.tags,source:$('#snSource').value.trim(),photo:S.snap.photo||'',srcKind:'photo',notes:d.notes,steps:d.steps,ing:d.ing,cooked:[]};
      recipes.unshift(r);closeSheet();S.from='recipes';S.recipe=r.id;render();toast('Recipe saved');break}
