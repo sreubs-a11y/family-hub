@@ -402,7 +402,9 @@ button.main{background:none;border:0;padding:0;text-align:left;color:inherit;fon
 
 .scrim{position:fixed;inset:0;background:var(--scrim);z-index:20;display:flex;align-items:flex-end;justify-content:center}
 .scrim.left{justify-content:flex-start;align-items:stretch}
-.sheet{background:var(--surface);width:100%;max-width:520px;border-radius:20px 20px 0 0;max-height:88vh;overflow:auto;
+/* --kb is the height of the on-screen keyboard, so a sheet sits just above it instead of behind it */
+.scrim{bottom:var(--kb,0px)}
+.sheet{background:var(--surface);width:100%;max-width:520px;border-radius:20px 20px 0 0;max-height:min(88vh,calc(100% - 16px));overflow:auto;
   padding:18px max(16px, env(safe-area-inset-right,0px)) calc(20px + env(safe-area-inset-bottom,0px)) max(16px, env(safe-area-inset-left,0px));display:flex;flex-direction:column;gap:14px}
 .sheet>*{flex-shrink:0}
 .sheet h3{font-size:20px;font-weight:800}
@@ -1444,6 +1446,11 @@ function V_settings(){
 }
 
 // ---------- overlays ----------
+// keep sheets above the on-screen keyboard (Android and iPhone both cover the page rather than shrink it)
+function kbFit(){const v=window.visualViewport;if(!v)return;const kb=Math.max(0,Math.round(innerHeight-v.height-v.offsetTop)),was=S.kb||0;S.kb=kb;
+  document.documentElement.style.setProperty('--kb',kb+'px');
+  const a=document.activeElement;if(kb>was&&a&&a.closest&&a.closest('.sheet'))requestAnimationFrame(()=>a.scrollIntoView({block:'nearest'}))}
+if(window.visualViewport){visualViewport.addEventListener('resize',kbFit);visualViewport.addEventListener('scroll',kbFit)}
 function sheet(html){$('#overlay').innerHTML=`<div class="scrim" data-act="closeSheet"><div class="sheet" role="dialog" aria-modal="true">${html}</div></div>`}
 function closeSheet(){if($('#overlay .setup')&&!SNAP)return;$('#overlay').innerHTML='';S.snap=null}
 function openMenu(){
